@@ -76,7 +76,7 @@
     }
     .viewer-stage {
       position: relative;
-      background: #EFEFED;
+      background: radial-gradient(circle at 50% 42%, #F4F4F2 0%, #DFDFDC 100%);
       overflow: hidden;
     }
     .viewer-stage canvas {
@@ -226,10 +226,18 @@
               <div class="absolute top-3 left-3 z-10 px-2.5 py-1 rounded bg-surface/90 border border-line text-[11px] font-mono text-ink">
                 DRAG TO ROTATE &bull; SCROLL TO ZOOM
               </div>
-              <div class="absolute bottom-3 left-3 z-10 flex gap-1 bg-surface/95 p-1 rounded-lg border border-line text-xs font-mono">
-                <button id="btn-assembled" class="px-2.5 py-1 rounded bg-ink text-white font-medium transition">Exploded</button>
-                <button id="btn-closed" class="px-2.5 py-1 rounded text-muted hover:text-ink transition">Closed</button>
-                <button id="btn-pcb-only" class="px-2.5 py-1 rounded text-muted hover:text-ink transition">PCB Only</button>
+              <div class="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex gap-1 bg-surface/95 p-1 rounded-lg border border-line text-xs font-mono shadow-sm">
+                  <button id="btn-assembled" class="px-2.5 py-1 rounded bg-ink text-white font-medium transition">Exploded</button>
+                  <button id="btn-closed" class="px-2.5 py-1 rounded text-muted hover:text-ink transition">Closed</button>
+                  <button id="btn-pcb-only" class="px-2.5 py-1 rounded text-muted hover:text-ink transition">PCB Only</button>
+                </div>
+                <div class="flex items-center gap-1.5 bg-surface/95 px-2 py-1.5 rounded-lg border border-line shadow-sm" title="Preview filament colors">
+                  <span class="text-[10px] font-mono text-muted mr-0.5">CASE:</span>
+                  <button id="clr-obsidian" class="w-4 h-4 rounded-full bg-[#1e2430] ring-2 ring-offset-1 ring-ink transition" aria-label="Graphite and Ivory"></button>
+                  <button id="clr-orange" class="w-4 h-4 rounded-full bg-[#d94e1f] ring-1 ring-line hover:ring-ink transition" aria-label="Signal Orange and Graphite"></button>
+                  <button id="clr-cobalt" class="w-4 h-4 rounded-full bg-[#1d4ed8] ring-1 ring-line hover:ring-ink transition" aria-label="Cobalt Blue and White"></button>
+                </div>
               </div>
             </div>
           </div>
@@ -605,14 +613,14 @@
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.08;
+      renderer.toneMappingExposure = 0.92;
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       container.appendChild(renderer.domElement);
 
-      // Studio IBL environment map — makes KiCad gold pads, solder, RF shields & silkscreen look razor-sharp
+      // Balanced Studio IBL — rich reflections on gold/metal without washing out PCB green
       const pmrem = new THREE.PMREMGenerator(renderer);
       scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-      scene.environmentIntensity = 0.95;
+      scene.environmentIntensity = 0.55;
 
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
@@ -623,7 +631,7 @@
       controls.maxDistance = 180;
 
       // Key studio light with crisp soft shadows
-      const key = new THREE.DirectionalLight(0xffffff, 1.85);
+      const key = new THREE.DirectionalLight(0xffffff, 1.55);
       key.position.set(55, 110, 65);
       key.castShadow = true;
       key.shadow.mapSize.set(2048, 2048);
@@ -638,13 +646,13 @@
       key.shadow.radius = 3;
       scene.add(key);
 
-      const rim = new THREE.DirectionalLight(0xf8fafc, 0.75);
-      rim.position.set(-70, 55, -60);
-      scene.add(rim);
+      const fill = new THREE.DirectionalLight(0xeef2ff, 0.5);
+      fill.position.set(-70, 50, -60);
+      scene.add(fill);
 
-      // Soft studio shadow catcher workbench plane (no wireframe grid)
+      // Soft studio shadow catcher workbench plane
       const floorGeo = new THREE.PlaneGeometry(240, 240);
-      const floorMat = new THREE.ShadowMaterial({ opacity: 0.14 });
+      const floorMat = new THREE.ShadowMaterial({ opacity: 0.2 });
       const floor = new THREE.Mesh(floorGeo, floorMat);
       floor.rotation.x = -Math.PI / 2;
       floor.position.y = -10.5;
@@ -671,29 +679,84 @@
     const stlLoader = new STLLoader();
     const gltfLoader = new GLTFLoader();
 
-    // Realistic matte 3D-printed filament materials (Bambu PLA Matte Charcoal & Warm Off-White)
-    const charcoalMat = new THREE.MeshPhysicalMaterial({
-      color: 0x2c2e33,
-      roughness: 0.62,
-      metalness: 0.04,
-      clearcoat: 0.06,
-      clearcoatRoughness: 0.55
+    // Vibrant, realistic 3D-printed filament materials
+    const baseCaseMat = new THREE.MeshPhysicalMaterial({
+      color: 0x1e2430,
+      roughness: 0.46,
+      metalness: 0.06,
+      clearcoat: 0.16,
+      clearcoatRoughness: 0.35
     });
-    const offWhiteMat = new THREE.MeshPhysicalMaterial({
-      color: 0xe9e8e3,
-      roughness: 0.56,
+    const lidCaseMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf4f2ec,
+      roughness: 0.42,
       metalness: 0.02,
-      clearcoat: 0.08,
-      clearcoatRoughness: 0.45
+      clearcoat: 0.18,
+      clearcoatRoughness: 0.32
+    });
+    const buckBaseMat = new THREE.MeshPhysicalMaterial({
+      color: 0x1e3a5f,
+      roughness: 0.44,
+      metalness: 0.06,
+      clearcoat: 0.18,
+      clearcoatRoughness: 0.34
+    });
+    const buckLidMat = new THREE.MeshPhysicalMaterial({
+      color: 0xd94e1f,
+      roughness: 0.38,
+      metalness: 0.05,
+      clearcoat: 0.22,
+      clearcoatRoughness: 0.3
     });
 
-    function addSharpEdges(mesh, opacity = 0.14, color = 0x111111) {
+    function addSharpEdges(mesh, opacity = 0.2, color = 0x09090b) {
       const edges = new THREE.EdgesGeometry(mesh.geometry, 28);
       const line = new THREE.LineSegments(
         edges,
         new THREE.LineBasicMaterial({ color, transparent: true, opacity })
       );
       mesh.add(line);
+    }
+
+    // Enhance KiCad GLB materials so solder mask is deep glossy emerald green & metals pop
+    function enhanceKiCadMaterial(m, maxAniso) {
+      if (m.map) m.map.anisotropy = maxAniso;
+      const c = m.color;
+      if (c) {
+        const hsl = { h: 0, s: 0, l: 0 };
+        c.getHSL(hsl);
+        // Green solder mask -> vibrant glossy JLCPCB emerald green
+        if (hsl.h > 0.22 && hsl.h < 0.48 && hsl.s > 0.12) {
+          c.set('#0a6e34');
+          m.roughness = 0.24;
+          m.metalness = 0.06;
+          if ('clearcoat' in m) { m.clearcoat = 0.65; m.clearcoatRoughness = 0.18; }
+        }
+        // Copper / Gold ENIG pads -> rich gleaming gold
+        else if (hsl.h > 0.06 && hsl.h < 0.18 && hsl.s > 0.25 && hsl.l > 0.25) {
+          c.set('#e5b443');
+          m.metalness = 0.92;
+          m.roughness = 0.22;
+        }
+        // Dark IC / resistor bodies -> crisp deep satin black
+        else if (hsl.l < 0.22 && hsl.s < 0.2) {
+          c.set('#16181d');
+          m.roughness = 0.32;
+          m.metalness = 0.08;
+        }
+        // Bright silver RF shield / USB-C shell / solder -> crisp brushed metal
+        else if (hsl.l > 0.55 && hsl.s < 0.15 && m.metalness > 0.3) {
+          c.set('#d8dde6');
+          m.metalness = 0.88;
+          m.roughness = 0.24;
+        }
+        // Boost any other colored accents (LEDs, capacitors, markings)
+        else if (hsl.s > 0.15) {
+          c.setHSL(hsl.h, Math.min(1, hsl.s * 1.35), Math.max(0.18, hsl.l * 0.92));
+        }
+      }
+      m.envMapIntensity = 1.25;
+      m.needsUpdate = true;
     }
 
     // --- Hero Assembly Viewer ---
@@ -707,11 +770,11 @@
     stlLoader.load('models/esp32_enclosure_base.stl?v=3', (geo) => {
       geo.rotateX(-Math.PI / 2);
       geo.computeVertexNormals();
-      heroBase = new THREE.Mesh(geo, charcoalMat);
+      heroBase = new THREE.Mesh(geo, baseCaseMat);
       heroBase.position.y = -10;
       heroBase.castShadow = true;
       heroBase.receiveShadow = true;
-      addSharpEdges(heroBase, 0.18, 0x000000);
+      addSharpEdges(heroBase, 0.22, 0x000000);
       heroGroup.add(heroBase);
     });
 
@@ -719,11 +782,11 @@
       geo.rotateX(-Math.PI / 2);
       geo.center();
       geo.computeVertexNormals();
-      heroLid = new THREE.Mesh(geo, offWhiteMat);
+      heroLid = new THREE.Mesh(geo, lidCaseMat);
       heroLid.position.y = 26;
       heroLid.castShadow = true;
       heroLid.receiveShadow = true;
-      addSharpEdges(heroLid, 0.12, 0x52525b);
+      addSharpEdges(heroLid, 0.14, 0x52525b);
       heroGroup.add(heroLid);
     });
 
@@ -736,12 +799,7 @@
           child.receiveShadow = true;
           if (child.material) {
             const mats = Array.isArray(child.material) ? child.material : [child.material];
-            mats.forEach((m) => {
-              if (m.map) m.map.anisotropy = maxAniso;
-              if (m.roughness !== undefined) m.roughness = Math.min(Math.max(m.roughness, 0.2), 0.7);
-              m.envMapIntensity = 1.15;
-              m.needsUpdate = true;
-            });
+            mats.forEach((m) => enhanceKiCadMaterial(m, maxAniso));
           }
         }
       });
@@ -754,6 +812,27 @@
       heroPcb.position.sub(center);
       heroPcb.position.y += 10;
       heroGroup.add(heroPcb);
+    });
+
+    // Filament color preset switcher for the 3D case
+    const casePresets = {
+      'clr-obsidian': { base: 0x1e2430, lid: 0xf4f2ec },
+      'clr-orange':   { base: 0x1e2430, lid: 0xd94e1f },
+      'clr-cobalt':   { base: 0x1d4ed8, lid: 0xf4f2ec }
+    };
+    Object.keys(casePresets).forEach((id) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.onclick = () => {
+        baseCaseMat.color.setHex(casePresets[id].base);
+        lidCaseMat.color.setHex(casePresets[id].lid);
+        Object.keys(casePresets).forEach((k) => {
+          const b = document.getElementById(k);
+          b.className = k === id
+            ? `w-4 h-4 rounded-full bg-[#${casePresets[k].lid === 0xf4f2ec && k !== 'clr-cobalt' ? '1e2430' : (k === 'clr-orange' ? 'd94e1f' : '1d4ed8')}] ring-2 ring-offset-1 ring-ink transition`
+            : `w-4 h-4 rounded-full bg-[#${casePresets[k].lid === 0xf4f2ec && k !== 'clr-cobalt' ? '1e2430' : (k === 'clr-orange' ? 'd94e1f' : '1d4ed8')}] ring-1 ring-line hover:ring-ink transition`;
+        });
+      };
     });
 
     function animateHeroState() {
@@ -788,22 +867,22 @@
     stlLoader.load('models/buck_base.stl?v=3', (geo) => {
       geo.rotateX(-Math.PI / 2);
       geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo, charcoalMat);
+      const m = new THREE.Mesh(geo, buckBaseMat);
       m.position.y = -10;
       m.castShadow = true;
       m.receiveShadow = true;
-      addSharpEdges(m, 0.18, 0x000000);
+      addSharpEdges(m, 0.2, 0x09090b);
       p2.scene.add(m);
     });
     stlLoader.load('models/buck_lid.stl?v=3', (geo) => {
       geo.rotateX(-Math.PI / 2);
       geo.center();
       geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo, offWhiteMat);
+      const m = new THREE.Mesh(geo, buckLidMat);
       m.position.y = 14;
       m.castShadow = true;
       m.receiveShadow = true;
-      addSharpEdges(m, 0.12, 0x52525b);
+      addSharpEdges(m, 0.18, 0x431407);
       p2.scene.add(m);
     });
   </script>
