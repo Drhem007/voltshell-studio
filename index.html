@@ -517,14 +517,14 @@
           el.textContent = next.slice(0, charIdx);
           if (charIdx >= next.length) {
             deleting = true;
-            setTimeout(tick, 5000);
+            setTimeout(tick, 2000);
           } else {
             setTimeout(tick, 28);
           }
         }
       }
 
-      setTimeout(tick, 5000);
+      setTimeout(tick, 2000);
     })();
 
     (function () {
