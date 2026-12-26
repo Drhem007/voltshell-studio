@@ -3,26 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VoltShell Studio — Custom KiCad PCBs &amp; 3D-Printable Enclosures</title>
-  <meta name="description" content="Turn bare circuit boards and ideas into manufacturable KiCad PCBs and precision-fit 3D-printable FreeCAD enclosures. Fast 24–72h turnaround." />
+  <title>VoltShell Studio — Custom KiCad PCBs &amp; 3D-Printed Enclosures</title>
+  <meta name="description" content="Transform messy breadboards and bare circuit boards into clean, manufacturable KiCad PCBs and precision-fit 3D-printed FreeCAD enclosures." />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['IBM Plex Mono', 'monospace'],
           },
           colors: {
-            obsidian: '#060a10',
-            panel: '#0d1420',
-            surface: '#121c2d',
-            pcb: '#10b981',
-            cyanAccent: '#06b6d4',
+            paper: '#F7F7F5',
+            surface: '#FFFFFF',
+            ink: '#111111',
+            muted: '#52525B',
+            line: '#E4E4E7',
+            signal: '#D94E1F',
           }
         }
       }
@@ -30,31 +31,55 @@
   </script>
   <style>
     body {
-      background-color: #060a10;
-      color: #e2e8f0;
+      background-color: #F7F7F5;
+      color: #111111;
     }
-    .grid-bg {
-      background-image:
-        linear-gradient(to right, rgba(16, 185, 129, 0.05) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(16, 185, 129, 0.05) 1px, transparent 1px);
-      background-size: 40px 40px;
-    }
-    .glow-card {
-      background: linear-gradient(180deg, rgba(18, 28, 45, 0.9) 0%, rgba(11, 17, 28, 0.95) 100%);
-      border: 1px solid rgba(148, 163, 184, 0.14);
-      transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
-    }
-    .glow-card:hover {
-      border-color: rgba(16, 185, 129, 0.45);
-      transform: translateY(-2px);
-      box-shadow: 0 20px 45px -18px rgba(16, 185, 129, 0.22);
-    }
-    .viewer-box {
+    .ba-container {
       position: relative;
-      background: radial-gradient(circle at 50% 35%, #162235 0%, #090e17 75%);
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: pan-y;
+      cursor: ew-resize;
+    }
+    .ba-after-wrap {
+      position: absolute;
+      inset: 0;
+      width: 50%;
       overflow: hidden;
     }
-    .viewer-box canvas {
+    .ba-handle {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 2px;
+      background: #111111;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .ba-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 40px;
+      height: 40px;
+      border-radius: 9999px;
+      background: #111111;
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+      border: 2px solid #FFFFFF;
+    }
+    .viewer-stage {
+      position: relative;
+      background: #EFEFED;
+      overflow: hidden;
+    }
+    .viewer-stage canvas {
       display: block;
       width: 100% !important;
       height: 100% !important;
@@ -62,360 +87,377 @@
     }
   </style>
 </head>
-<body class="font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+<body class="font-sans antialiased selection:bg-ink selection:text-white">
 
-  <!-- Top Navigation -->
-  <header class="sticky top-0 z-50 backdrop-blur-xl bg-obsidian/80 border-b border-slate-800/80">
-    <div class="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
-      <a href="#" class="flex items-center gap-2.5 group">
-        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-          <svg class="w-5 h-5 text-obsidian" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
-            <rect x="4" y="4" width="16" height="16" rx="2" />
-            <rect x="9" y="9" width="6" height="6" />
-            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" />
-          </svg>
-        </div>
-        <div>
-          <span class="font-extrabold tracking-tight text-white text-lg">VoltShell</span>
-          <span class="font-mono text-xs text-emerald-400 ml-1">STUDIO</span>
-        </div>
+  <!-- Header -->
+  <header class="sticky top-0 z-50 bg-paper/90 backdrop-blur-md border-b border-line">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
+      <a href="#" class="flex items-center gap-2.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-signal"></span>
+        <span class="font-bold tracking-tight text-ink text-base">VoltShell Studio</span>
+        <span class="hidden sm:inline font-mono text-[11px] text-muted border-l border-line pl-2.5">PCB &amp; ENCLOSURE CAD</span>
       </a>
 
-      <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
-        <a href="#projects" class="hover:text-emerald-400 transition">Interactive 3D Portfolio</a>
-        <a href="#workflow" class="hover:text-emerald-400 transition">How It Works</a>
-        <a href="#pricing" class="hover:text-emerald-400 transition">Pricing</a>
-        <a href="#contact" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-obsidian font-semibold transition shadow-lg shadow-emerald-500/20">
-          Get a Free Quote
+      <nav class="hidden md:flex items-center gap-8 text-sm text-muted">
+        <a href="#transformation" class="hover:text-ink transition">Before / After</a>
+        <a href="#work" class="hover:text-ink transition">3D Portfolio</a>
+        <a href="#pricing" class="hover:text-ink transition">Pricing</a>
+        <a href="#contact" class="px-4 py-2 rounded-lg bg-ink hover:bg-neutral-800 text-white font-medium text-sm transition">
+          Request Quote
         </a>
       </nav>
     </div>
   </header>
 
-  <!-- Hero Section -->
-  <section class="relative grid-bg pt-14 pb-20 lg:pt-20 lg:pb-28 border-b border-slate-800/70">
-    <div class="max-w-7xl mx-auto px-5 sm:px-8 grid lg:grid-cols-12 gap-10 items-center">
-      <div class="lg:col-span-6 space-y-6">
-        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-mono">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          AVAILABLE FOR NEW PROJECTS &bull; 24–72H TURNAROUND
-        </div>
-
-        <h1 class="text-4xl sm:text-5xl lg:text-[3.4rem] font-extrabold tracking-tight text-white leading-[1.08]">
-          Bare PCB to <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-400">Product-Ready</span> Enclosure.
-        </h1>
-
-        <p class="text-base sm:text-lg text-slate-300 leading-relaxed max-w-xl">
-          Already have a KiCad board and need a precision 3D-printed box? Or starting from a rough schematic?
-          I engineer <strong class="text-white">manufacturable KiCad PCBs</strong> and <strong class="text-white">tolerance-checked FreeCAD enclosures</strong> ready for JLCPCB and FDM/SLA 3D printing.
+  <!-- Hero + Interactive Before/After Slider -->
+  <section id="transformation" class="pt-12 pb-20 sm:pt-16 sm:pb-24 border-b border-line">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8">
+      <div class="max-w-3xl mb-10">
+        <p class="font-mono text-xs uppercase tracking-wider text-signal font-medium mb-3">
+          KiCad PCB Layout &bull; FreeCAD 3D Enclosures &bull; 24–72h Turnaround
         </p>
-
-        <div class="flex flex-wrap gap-3.5 pt-2">
-          <a href="#contact" class="px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian font-bold text-sm sm:text-base transition shadow-xl shadow-emerald-500/25">
-            Start Your Project &rarr;
+        <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-ink leading-[1.1]">
+          Turn messy prototypes into a clean PCB and a precision 3D-printed enclosure.
+        </h1>
+        <p class="text-base sm:text-lg text-muted mt-4 leading-relaxed max-w-2xl">
+          No loose jumper wires, no electrical tape, and no off-the-shelf boxes that never line up. Send your breadboard, schematic, or existing KiCad board—get manufacturable Gerbers and a print-ready enclosure that fits on the first print.
+        </p>
+        <div class="flex flex-wrap items-center gap-3 mt-7">
+          <a href="#contact" class="px-5 py-3 rounded-lg bg-ink hover:bg-neutral-800 text-white font-medium text-sm transition">
+            Start a Project
           </a>
-          <a href="#projects" class="px-6 py-3.5 rounded-xl bg-surface hover:bg-slate-800 border border-slate-700 text-white font-semibold text-sm sm:text-base transition">
+          <a href="#work" class="px-5 py-3 rounded-lg bg-surface hover:bg-neutral-100 border border-line text-ink font-medium text-sm transition">
             Inspect Live 3D Models
           </a>
-        </div>
-
-        <div class="grid grid-cols-3 gap-4 pt-6 border-t border-slate-800/80 max-w-lg">
-          <div>
-            <div class="font-mono text-xl font-bold text-white">0.3mm</div>
-            <div class="text-xs text-slate-400">Print-ready tolerances</div>
-          </div>
-          <div>
-            <div class="font-mono text-xl font-bold text-white">JLCPCB</div>
-            <div class="text-xs text-slate-400">Gerbers, BOM &amp; CPL</div>
-          </div>
-          <div>
-            <div class="font-mono text-xl font-bold text-white">STL + STEP</div>
-            <div class="text-xs text-slate-400">Editable CAD source</div>
-          </div>
+          <span class="font-mono text-xs text-muted sm:ml-3">Starting at $35 &bull; Flat pricing</span>
         </div>
       </div>
 
-      <!-- Interactive Live 3D Hero Viewer -->
-      <div class="lg:col-span-6">
-        <div class="glow-card rounded-2xl p-3">
-          <div id="hero-viewer" class="viewer-box rounded-xl h-[360px] sm:h-[430px] w-full">
-            <div class="absolute top-3 left-3 z-10 flex items-center gap-2 bg-obsidian/80 backdrop-blur px-3 py-1.5 rounded-lg border border-slate-700/80 text-xs font-mono text-emerald-300">
-              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-              LIVE 3D CAD &bull; DRAG TO ROTATE
-            </div>
-            <div class="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2">
-              <div class="flex gap-1.5 bg-obsidian/85 backdrop-blur p-1 rounded-lg border border-slate-700/80 text-xs font-mono">
-                <button id="btn-assembled" class="px-2.5 py-1 rounded bg-emerald-500 text-obsidian font-semibold transition">Exploded</button>
-                <button id="btn-closed" class="px-2.5 py-1 rounded text-slate-300 hover:text-white transition">Closed</button>
-                <button id="btn-pcb-only" class="px-2.5 py-1 rounded text-slate-300 hover:text-white transition">PCB Only</button>
-              </div>
-              <span class="text-[11px] font-mono text-slate-400 bg-obsidian/80 px-2.5 py-1 rounded-lg border border-slate-800">
-                ESP32-C3 Node + Snap-Fit Case
-              </span>
+      <!-- Draggable Before / After Showcase -->
+      <div class="bg-surface border border-line rounded-2xl p-2.5 sm:p-3 shadow-sm">
+        <div id="ba-slider" class="ba-container rounded-xl aspect-[16/9] w-full bg-[#C9C9C7]">
+          <!-- Underlying Image: AFTER (Clean PCB + 3D Enclosure) -->
+          <img
+            src="assets/after-pcb-enclosure.jpg"
+            alt="After: Custom green KiCad PCB neatly seated in a 3D-printed snap-fit enclosure with flush USB-C"
+            class="w-full h-full object-cover pointer-events-none select-none"
+            draggable="false"
+          />
+
+          <!-- Clipped Overlay: BEFORE (Messy Breadboard Prototype) -->
+          <div id="ba-before-wrap" class="ba-after-wrap">
+            <img
+              id="ba-before-img"
+              src="assets/before-breadboard.jpg"
+              alt="Before: Messy breadboard prototype with loose jumper wires and electrical tape"
+              class="h-full max-w-none object-cover pointer-events-none select-none"
+              draggable="false"
+            />
+          </div>
+
+          <!-- Corner Labels -->
+          <div class="absolute top-3.5 left-3.5 z-10 px-2.5 py-1 rounded bg-surface/95 border border-line text-[11px] font-mono font-medium text-ink shadow-sm">
+            BEFORE &mdash; MESSY PROTOTYPE
+          </div>
+          <div class="absolute top-3.5 right-3.5 z-10 px-2.5 py-1 rounded bg-ink/90 text-[11px] font-mono font-medium text-white shadow-sm">
+            AFTER &mdash; CUSTOM PCB + ENCLOSURE
+          </div>
+
+          <!-- Drag Handle -->
+          <div id="ba-handle" class="ba-handle">
+            <div class="ba-knob" aria-hidden="true">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M9 18l-6-6 6-6M15 6l6 6-6 6" />
+              </svg>
             </div>
           </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 px-2 pt-3 pb-1 text-xs font-mono text-muted">
+          <span>Drag slider left or right to compare</span>
+          <span>Zero loose wires &bull; Precision M2.5 standoffs &bull; Flush USB-C cutout</span>
+        </div>
+      </div>
+
+      <!-- Technical Spec Bar -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
+        <div class="bg-surface border border-line rounded-xl p-4">
+          <div class="font-mono text-xs text-muted">PCB OUTPUT</div>
+          <div class="font-semibold text-ink text-sm mt-1">KiCad 8/9 + JLCPCB</div>
+          <div class="text-xs text-muted mt-0.5">Gerbers, Drill, BOM &amp; STEP</div>
+        </div>
+        <div class="bg-surface border border-line rounded-xl p-4">
+          <div class="font-mono text-xs text-muted">ENCLOSURE CAD</div>
+          <div class="font-semibold text-ink text-sm mt-1">FreeCAD Parametric</div>
+          <div class="text-xs text-muted mt-0.5">STL, STEP &amp; FCStd source</div>
+        </div>
+        <div class="bg-surface border border-line rounded-xl p-4">
+          <div class="font-mono text-xs text-muted">FIT TOLERANCE</div>
+          <div class="font-semibold text-ink text-sm mt-1">0.3–0.5 mm FDM/SLA</div>
+          <div class="text-xs text-muted mt-0.5">Snap-fit or brass inserts</div>
+        </div>
+        <div class="bg-surface border border-line rounded-xl p-4">
+          <div class="font-mono text-xs text-muted">TURNAROUND</div>
+          <div class="font-semibold text-ink text-sm mt-1">24–72 Hours</div>
+          <div class="text-xs text-muted mt-0.5">Direct engineer communication</div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Interactive 3D Portfolio Showcase -->
-  <section id="projects" class="py-20 max-w-7xl mx-auto px-5 sm:px-8">
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-12">
-      <div>
-        <p class="font-mono text-xs uppercase tracking-widest text-emerald-400 mb-2">Real Engineering Deliverables</p>
-        <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">Featured KiCad &amp; FreeCAD Work</h2>
-      </div>
-      <p class="text-sm text-slate-400 max-w-md">
-        Every preview below is loaded directly from real exported <span class="font-mono text-slate-200">.kicad_pcb</span>, <span class="font-mono text-slate-200">.glb</span>, and <span class="font-mono text-slate-200">.stl</span> files. Drag any 3D model to inspect clearances and port cutouts.
-      </p>
-    </div>
-
-    <div class="grid lg:grid-cols-2 gap-8">
-
-      <!-- Project 1: ESP32-C3 Sensor Node PCB + Snap-Fit Enclosure -->
-      <article class="glow-card rounded-2xl overflow-hidden flex flex-col">
-        <div class="p-3 pb-0">
-          <div id="viewer-p1" class="viewer-box rounded-xl h-72 w-full">
-            <div class="absolute top-3 left-3 z-10 bg-obsidian/80 backdrop-blur px-2.5 py-1 rounded-md border border-slate-700/80 text-[11px] font-mono text-cyan-300">
-              KICAD 9 + FREECAD 1.1 &bull; 3D ASSEMBLY
-            </div>
-          </div>
+  <!-- Interactive 3D CAD & PCB Portfolio -->
+  <section id="work" class="py-20 border-b border-line">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+        <div>
+          <p class="font-mono text-xs uppercase tracking-wider text-signal font-medium mb-2">Interactive Engineering Files</p>
+          <h2 class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">Inspect Real KiCad &amp; FreeCAD Models</h2>
         </div>
-        <div class="p-6 flex-1 flex flex-col justify-between space-y-5">
-          <div class="space-y-3">
-            <div class="flex flex-wrap gap-2 text-[11px] font-mono">
-              <span class="px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">2-Layer PCB</span>
-              <span class="px-2.5 py-1 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Snap-Fit Enclosure</span>
-              <span class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300">58 &times; 42 mm</span>
-            </div>
-            <h3 class="text-xl font-bold text-white">ESP32-C3 Smart Sensor Node &amp; Custom Case</h3>
-            <p class="text-sm text-slate-300 leading-relaxed">
-              Full end-to-end hardware package: 2-layer ESP32-C3-WROOM-02 PCB with USB-C power, AMS1117-3.3 regulator, I2C/UART headers, and 4&times; M2.5 mounting holes—paired with a precision-fitted 2-part FreeCAD enclosure featuring aligned USB-C cutout, standoffs, LED light-pipe hole, and top cooling vents.
-            </p>
-          </div>
-
-          <div class="pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
-            <div class="text-xs font-mono text-slate-400">
-              Files: Gerbers &bull; STEP &bull; STL &bull; FCStd
-            </div>
-            <button onclick="openPcbModal()" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1.5">
-              View 2D KiCad Layout &rarr;
-            </button>
-          </div>
-        </div>
-      </article>
-
-      <!-- Project 2: Wall-Mount Buck Converter Enclosure -->
-      <article class="glow-card rounded-2xl overflow-hidden flex flex-col">
-        <div class="p-3 pb-0">
-          <div id="viewer-p2" class="viewer-box rounded-xl h-72 w-full">
-            <div class="absolute top-3 left-3 z-10 bg-obsidian/80 backdrop-blur px-2.5 py-1 rounded-md border border-slate-700/80 text-[11px] font-mono text-emerald-300">
-              FREECAD 1.1 &bull; WALL-MOUNT STL
-            </div>
-          </div>
-        </div>
-        <div class="p-6 flex-1 flex flex-col justify-between space-y-5">
-          <div class="space-y-3">
-            <div class="flex flex-wrap gap-2 text-[11px] font-mono">
-              <span class="px-2.5 py-1 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">Custom Box for Existing PCB</span>
-              <span class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-300">43 &times; 21 mm Module</span>
-            </div>
-            <h3 class="text-xl font-bold text-white">Wall-Mount DC-DC Buck Converter Housing</h3>
-            <p class="text-sm text-slate-300 leading-relaxed">
-              Designed for an off-the-shelf LM2596/buck converter PCB. Includes heavy-duty side mounting flanges with M4 screw holes, clean wire/terminal entry cutouts on both ends, top thermal ventilation grille, and a direct screwdriver access hole over the voltage trim potentiometer.
-            </p>
-          </div>
-
-          <div class="pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
-            <div class="text-xs font-mono text-slate-400">
-              Files: Print-Ready STL &bull; STEP &bull; FCStd
-            </div>
-            <a href="#contact" class="text-xs font-semibold text-emerald-400 hover:text-emerald-300">
-              Need a box like this? &rarr;
-            </a>
-          </div>
-        </div>
-      </article>
-
-    </div>
-
-    <!-- Real KiCad 2D PCB Preview Strip -->
-    <div class="mt-8 glow-card rounded-2xl p-6 grid md:grid-cols-12 gap-6 items-center">
-      <div class="md:col-span-5">
-        <img src="assets/kicad-pcb-2d.png" alt="Real KiCad 2D PCB Layout" class="rounded-xl border border-slate-700/80 bg-white p-2 w-full object-contain max-h-60 cursor-pointer hover:opacity-95 transition" onclick="openPcbModal()" />
-      </div>
-      <div class="md:col-span-7 space-y-3">
-        <span class="font-mono text-xs text-emerald-400 uppercase tracking-wider">Manufacturable Output</span>
-        <h3 class="text-2xl font-bold text-white">Clean Schematics, Verified Footprints &amp; Ready-to-Order Gerbers</h3>
-        <p class="text-sm text-slate-300 leading-relaxed">
-          Every KiCad PCB comes DRC-checked with standard JLCPCB / PCBWay design rules, crisp silkscreen labeling, 3D STEP export for exact mechanical alignment, and a complete Gerber + drill archive so you can upload and order boards immediately.
+        <p class="text-sm text-muted max-w-md">
+          Rendered live from real exported <span class="font-mono text-ink">.glb</span> and <span class="font-mono text-ink">.stl</span> deliverables. Drag any viewport to rotate and check wall thicknesses, standoffs, and cutouts.
         </p>
-        <div class="flex flex-wrap gap-3 pt-1 text-xs font-mono text-slate-300">
-          <span class="px-3 py-1.5 rounded-lg bg-obsidian border border-slate-800">&check; KiCad 8 / 9 Native</span>
-          <span class="px-3 py-1.5 rounded-lg bg-obsidian border border-slate-800">&check; JLCPCB / PCBWay Ready</span>
-          <span class="px-3 py-1.5 rounded-lg bg-obsidian border border-slate-800">&check; Exact STEP-to-Enclosure Fit</span>
+      </div>
+
+      <!-- Featured Interactive Assembly -->
+      <div class="bg-surface border border-line rounded-2xl overflow-hidden mb-8">
+        <div class="grid lg:grid-cols-12">
+          <div class="lg:col-span-7 p-3">
+            <div id="hero-viewer" class="viewer-stage rounded-xl h-[340px] sm:h-[400px] w-full border border-line">
+              <div class="absolute top-3 left-3 z-10 px-2.5 py-1 rounded bg-surface/90 border border-line text-[11px] font-mono text-ink">
+                DRAG TO ROTATE &bull; SCROLL TO ZOOM
+              </div>
+              <div class="absolute bottom-3 left-3 z-10 flex gap-1 bg-surface/95 p-1 rounded-lg border border-line text-xs font-mono">
+                <button id="btn-assembled" class="px-2.5 py-1 rounded bg-ink text-white font-medium transition">Exploded</button>
+                <button id="btn-closed" class="px-2.5 py-1 rounded text-muted hover:text-ink transition">Closed</button>
+                <button id="btn-pcb-only" class="px-2.5 py-1 rounded text-muted hover:text-ink transition">PCB Only</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between border-t lg:border-t-0 lg:border-l border-line">
+            <div class="space-y-4">
+              <div class="flex flex-wrap gap-2 text-[11px] font-mono">
+                <span class="px-2.5 py-1 rounded bg-paper border border-line text-ink">01 / FULL BUNDLE</span>
+                <span class="px-2.5 py-1 rounded bg-paper border border-line text-muted">58 &times; 42 mm</span>
+              </div>
+              <h3 class="text-xl font-bold text-ink">ESP32-C3 Sensor Node PCB &amp; Snap-Fit Case</h3>
+              <p class="text-sm text-muted leading-relaxed">
+                Complete conversion of a loose ESP32 + power + sensor breadboard into a compact 2-layer KiCad PCB with USB-C, AMS1117-3.3 regulation, tactile Reset/Boot switches, and I2C/UART headers—housed in a matching 2-part FreeCAD enclosure with M2.5 standoffs, flush USB-C cutout, LED light-pipe hole, and top cooling slots.
+              </p>
+              <dl class="grid grid-cols-2 gap-3 pt-2 text-xs font-mono border-t border-line">
+                <div>
+                  <dt class="text-muted">PCB LAYERS</dt>
+                  <dd class="text-ink font-medium mt-0.5">2-Layer FR4 (1.6 mm)</dd>
+                </div>
+                <div>
+                  <dt class="text-muted">WALL THICKNESS</dt>
+                  <dd class="text-ink font-medium mt-0.5">2.2 mm PLA / PETG</dd>
+                </div>
+                <div>
+                  <dt class="text-muted">MOUNTING</dt>
+                  <dd class="text-ink font-medium mt-0.5">4&times; M2.5 Standoffs</dd>
+                </div>
+                <div>
+                  <dt class="text-muted">DELIVERABLES</dt>
+                  <dd class="text-ink font-medium mt-0.5">Gerbers, STEP, STL</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div class="pt-6 mt-6 border-t border-line flex items-center justify-between">
+              <button onclick="openPcbModal()" class="text-xs font-mono font-medium text-signal hover:underline">
+                Inspect 2D KiCad Layout &rarr;
+              </button>
+              <a href="#contact" onclick="selectPackage('KiCad PCB + 3D Enclosure Bundle ($95)')" class="text-xs font-medium text-ink hover:underline">
+                Request similar build
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Second Row: Existing PCB Enclosure + Real 2D KiCad Layout -->
+      <div class="grid md:grid-cols-2 gap-8">
+        <!-- Project 2: Wall-Mount Buck Converter Box -->
+        <article class="bg-surface border border-line rounded-2xl overflow-hidden flex flex-col">
+          <div class="p-3 pb-0">
+            <div id="viewer-p2" class="viewer-stage rounded-xl h-64 w-full border border-line">
+              <div class="absolute top-3 left-3 z-10 px-2.5 py-1 rounded bg-surface/90 border border-line text-[11px] font-mono text-ink">
+                02 / EXISTING PCB ENCLOSURE
+              </div>
+            </div>
+          </div>
+          <div class="p-6 flex-1 flex flex-col justify-between space-y-4">
+            <div class="space-y-2.5">
+              <div class="font-mono text-[11px] text-muted">FREECAD 1.1 &bull; 43 &times; 21 mm DC-DC MODULE</div>
+              <h3 class="text-lg font-bold text-ink">Wall-Mount Buck Converter Housing</h3>
+              <p class="text-sm text-muted leading-relaxed">
+                Custom 3D-printable enclosure engineered around an existing LM2596 power module. Features M4 side mounting flanges, dual wire entry cutouts, top heatsink ventilation slots, and a direct screwdriver hole over the voltage trim pot.
+              </p>
+            </div>
+            <div class="pt-4 border-t border-line flex items-center justify-between text-xs font-mono">
+              <span class="text-muted">STL + STEP + FCStd</span>
+              <a href="#contact" onclick="selectPackage('Custom 3D PCB Box ($35)')" class="text-signal font-medium hover:underline">Order for $35 &rarr;</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Real 2D KiCad Layout Card -->
+        <article class="bg-surface border border-line rounded-2xl overflow-hidden flex flex-col">
+          <div class="p-3 pb-0">
+            <div class="rounded-xl h-64 w-full border border-line bg-white flex items-center justify-center p-4 cursor-pointer group overflow-hidden" onclick="openPcbModal()">
+              <img src="assets/kicad-pcb-2d.png" alt="KiCad 2D PCB Layout" class="max-h-full max-w-full object-contain group-hover:scale-[1.02] transition duration-200" />
+            </div>
+          </div>
+          <div class="p-6 flex-1 flex flex-col justify-between space-y-4">
+            <div class="space-y-2.5">
+              <div class="font-mono text-[11px] text-muted">KICAD 9 &bull; MANUFACTURABLE GERBERS</div>
+              <h3 class="text-lg font-bold text-ink">DRC-Verified PCB Layouts</h3>
+              <p class="text-sm text-muted leading-relaxed">
+                Clean routing, proper component spacing, crisp silkscreen labeling, and exact mechanical alignment with your enclosure. Delivered with complete Gerbers, drill files, BOM, and 3D STEP ready for JLCPCB or PCBWay.
+              </p>
+            </div>
+            <div class="pt-4 border-t border-line flex items-center justify-between text-xs font-mono">
+              <span class="text-muted">Click preview to zoom</span>
+              <button onclick="openPcbModal()" class="text-ink font-medium hover:underline">Open Full Layout &rarr;</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing -->
+  <section id="pricing" class="py-20 border-b border-line">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8">
+      <div class="max-w-xl mb-12">
+        <p class="font-mono text-xs uppercase tracking-wider text-signal font-medium mb-2">Flat-Rate Packages</p>
+        <h2 class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">Simple Pricing, Full Source Files Included</h2>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-6 items-stretch">
+        <!-- Tier 1 -->
+        <div class="bg-surface border border-line rounded-2xl p-7 flex flex-col justify-between">
+          <div>
+            <div class="font-mono text-xs text-muted">ENCLOSURE ONLY</div>
+            <h3 class="text-lg font-bold text-ink mt-1">Custom 3D PCB Box</h3>
+            <div class="mt-4 flex items-baseline gap-1">
+              <span class="text-4xl font-bold tracking-tight text-ink">$35</span>
+              <span class="text-xs font-mono text-muted">/ project</span>
+            </div>
+            <p class="text-sm text-muted mt-3">For an existing KiCad board, Arduino, ESP32, or off-the-shelf module that needs a clean 3D-printed case.</p>
+            <ul class="mt-6 space-y-2.5 text-sm text-ink">
+              <li class="flex gap-2"><span class="text-signal font-mono">&bull;</span> 2-part snap-fit or screw enclosure</li>
+              <li class="flex gap-2"><span class="text-signal font-mono">&bull;</span> Exact USB, button &amp; LED cutouts</li>
+              <li class="flex gap-2"><span class="text-signal font-mono">&bull;</span> Mounting standoffs &amp; cooling vents</li>
+              <li class="flex gap-2"><span class="text-signal font-mono">&bull;</span> Print-ready STL + STEP + FCStd</li>
+              <li class="flex gap-2"><span class="text-signal font-mono">&bull;</span> 24–48h delivery + 2 revisions</li>
+            </ul>
+          </div>
+          <a href="#contact" onclick="selectPackage('Custom 3D PCB Box ($35)')" class="mt-8 block text-center py-2.5 rounded-lg bg-paper hover:bg-neutral-200/70 border border-line text-ink font-medium text-sm transition">
+            Order Enclosure
+          </a>
+        </div>
+
+        <!-- Tier 2 -->
+        <div class="bg-ink text-white rounded-2xl p-7 flex flex-col justify-between shadow-lg">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-xs text-neutral-400">COMPLETE BUNDLE</span>
+              <span class="font-mono text-[10px] uppercase px-2 py-0.5 rounded bg-signal text-white">Recommended</span>
+            </div>
+            <h3 class="text-lg font-bold text-white mt-1">KiCad PCB + 3D Enclosure</h3>
+            <div class="mt-4 flex items-baseline gap-1">
+              <span class="text-4xl font-bold tracking-tight text-white">$95</span>
+              <span class="text-xs font-mono text-neutral-400">/ project</span>
+            </div>
+            <p class="text-sm text-neutral-300 mt-3">Turn a messy breadboard or schematic into a finished PCB and matching enclosure engineered together.</p>
+            <ul class="mt-6 space-y-2.5 text-sm text-neutral-100">
+              <li class="flex gap-2"><span class="text-signal font-mono">&bull;</span> KiCad schematic &amp; 2-layer PCB</li>
+              <li class="flex gap-2"><span class="text-signal font-mono">&bull;</span> DRC-checked JLCPCB Gerbers + BOM</li>
+              <li class="flex gap-2"><span class="text-signal font-mono">&bull;</span> Matching custom FreeCAD enclosure</li>
+              <li class="flex gap-2"><span class="text-signal font-mono">&bull;</span> Guaranteed 3D mechanical alignment</li>
+              <li class="flex gap-2"><span class="text-signal font-mono">&bull;</span> All editable source files included</li>
+              <li class="flex gap-2"><span class="text-signal font-mono">&bull;</span> 3-day delivery + 3 revisions</li>
+            </ul>
+          </div>
+          <a href="#contact" onclick="selectPackage('KiCad PCB + 3D Enclosure Bundle ($95)')" class="mt-8 block text-center py-2.5 rounded-lg bg-white hover:bg-neutral-200 text-ink font-semibold text-sm transition">
+            Order Full Bundle
+          </a>
+        </div>
+
+        <!-- Tier 3 -->
+        <div class="bg-surface border border-line rounded-2xl p-7 flex flex-col justify-between">
+          <div>
+            <div class="font-mono text-xs text-muted">PCB ONLY</div>
+            <h3 class="text-lg font-bold text-ink mt-1">2-Layer KiCad PCB</h3>
+            <div class="mt-4 flex items-baseline gap-1">
+              <span class="text-4xl font-bold tracking-tight text-ink">$65</span>
+              <span class="text-xs font-mono text-muted">/ project</span>
+            </div>
+            <p class="text-sm text-muted mt-3">Cleanly convert your Arduino/ESP32 breadboard or schematic into a compact manufacturable PCB.</p>
+            <ul class="mt-6 space-y-2.5 text-sm text-ink">
+              <li class="flex gap-2"><span class="text-signal font-mono">&bull;</span> KiCad schematic &amp; 2-layer layout</li>
+              <li class="flex gap-2"><span class="text-signal font-mono">&bull;</span> Up to 40 SMD / THT components</li>
+              <li class="flex gap-2"><span class="text-signal font-mono">&bull;</span> Gerbers, drill files, BOM &amp; STEP</li>
+              <li class="flex gap-2"><span class="text-signal font-mono">&bull;</span> JLCPCB / PCBWay DRC verified</li>
+              <li class="flex gap-2"><span class="text-signal font-mono">&bull;</span> 48–72h delivery + 2 revisions</li>
+            </ul>
+          </div>
+          <a href="#contact" onclick="selectPackage('2-Layer KiCad PCB ($65)')" class="mt-8 block text-center py-2.5 rounded-lg bg-paper hover:bg-neutral-200/70 border border-line text-ink font-medium text-sm transition">
+            Order PCB Design
+          </a>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- How It Works -->
-  <section id="workflow" class="py-20 bg-panel/60 border-y border-slate-800/70">
-    <div class="max-w-7xl mx-auto px-5 sm:px-8">
-      <div class="text-center max-w-2xl mx-auto mb-14">
-        <p class="font-mono text-xs uppercase tracking-widest text-cyan-400 mb-2">Fast &amp; Frictionless</p>
-        <h2 class="text-3xl sm:text-4xl font-extrabold text-white">From Idea to Print-Ready in 3 Steps</h2>
-      </div>
-      <div class="grid md:grid-cols-3 gap-6">
-        <div class="glow-card rounded-2xl p-6 space-y-3">
-          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono font-bold flex items-center justify-center">01</div>
-          <h3 class="text-lg font-bold text-white">Send Your Board or Specs</h3>
-          <p class="text-sm text-slate-400 leading-relaxed">Share your KiCad file, STEP model, caliper dimensions, or a quick sketch of what your board needs to do and where ports/buttons go.</p>
-        </div>
-        <div class="glow-card rounded-2xl p-6 space-y-3">
-          <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 font-mono font-bold flex items-center justify-center">02</div>
-          <h3 class="text-lg font-bold text-white">CAD &amp; PCB Engineering</h3>
-          <p class="text-sm text-slate-400 leading-relaxed">I design the PCB and/or custom enclosure with real 3D-printing clearances (0.3–0.5 mm), snap-fit or screw bosses, and send 3D previews for your approval.</p>
-        </div>
-        <div class="glow-card rounded-2xl p-6 space-y-3">
-          <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono font-bold flex items-center justify-center">03</div>
-          <h3 class="text-lg font-bold text-white">Manufacture &amp; Print</h3>
-          <p class="text-sm text-slate-400 leading-relaxed">Receive clean Gerbers, BOM, STL, STEP, and editable source files—ready to drop into OrcaSlicer/PrusaSlicer or upload to JLCPCB.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Pricing Section -->
-  <section id="pricing" class="py-20 max-w-7xl mx-auto px-5 sm:px-8">
-    <div class="text-center max-w-2xl mx-auto mb-14">
-      <p class="font-mono text-xs uppercase tracking-widest text-emerald-400 mb-2">Transparent Flat Pricing</p>
-      <h2 class="text-3xl sm:text-4xl font-extrabold text-white">Simple Packages, Zero Surprises</h2>
-    </div>
-
-    <div class="grid md:grid-cols-3 gap-6 items-stretch">
-      <!-- Tier 1 -->
-      <div class="glow-card rounded-2xl p-7 flex flex-col justify-between">
-        <div>
-          <span class="font-mono text-xs text-cyan-400">ENCLOSURE ONLY</span>
-          <h3 class="text-xl font-bold text-white mt-1">Custom 3D PCB Box</h3>
-          <div class="mt-4 flex items-baseline gap-1">
-            <span class="text-4xl font-extrabold text-white">$35</span>
-            <span class="text-sm text-slate-400">/ project</span>
-          </div>
-          <p class="text-sm text-slate-400 mt-3">Perfect if you already have a KiCad PCB, Arduino, ESP32, or module and need a sleek 3D-printable enclosure.</p>
-          <ul class="mt-6 space-y-2.5 text-sm text-slate-300">
-            <li>&check; 2-part snap-fit or screw-mount case</li>
-            <li>&check; Exact port, button &amp; LED cutouts</li>
-            <li>&check; Mounting standoffs &amp; cooling vents</li>
-            <li>&check; Print-ready STL + STEP + FCStd</li>
-            <li>&check; 24–48 hour delivery + 2 revisions</li>
-          </ul>
-        </div>
-        <a href="#contact" onclick="selectPackage('Custom 3D PCB Box ($35)')" class="mt-8 block text-center py-3 rounded-xl bg-surface hover:bg-slate-800 border border-slate-700 text-white font-semibold text-sm transition">
-          Order Custom Enclosure
-        </a>
-      </div>
-
-      <!-- Tier 2 (Featured) -->
-      <div class="glow-card rounded-2xl p-7 flex flex-col justify-between border-emerald-500/60 ring-1 ring-emerald-500/30 relative">
-        <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-emerald-500 text-obsidian text-[11px] font-bold tracking-wide uppercase">
-          Most Popular
-        </div>
-        <div>
-          <span class="font-mono text-xs text-emerald-400">COMPLETE HARDWARE BUNDLE</span>
-          <h3 class="text-xl font-bold text-white mt-1">KiCad PCB + 3D Enclosure</h3>
-          <div class="mt-4 flex items-baseline gap-1">
-            <span class="text-4xl font-extrabold text-white">$95</span>
-            <span class="text-sm text-slate-400">/ project</span>
-          </div>
-          <p class="text-sm text-slate-400 mt-3">Complete product prototype: custom 2-layer PCB engineered together with its matching 3D-printed housing.</p>
-          <ul class="mt-6 space-y-2.5 text-sm text-slate-200">
-            <li>&check; Custom KiCad schematic &amp; 2-layer PCB</li>
-            <li>&check; DRC-checked JLCPCB Gerbers + BOM</li>
-            <li>&check; Matching custom FreeCAD enclosure</li>
-            <li>&check; Verified 3D mechanical alignment</li>
-            <li>&check; All source files (KiCad + STEP + STL)</li>
-            <li>&check; 3-day delivery + 3 revisions</li>
-          </ul>
-        </div>
-        <a href="#contact" onclick="selectPackage('KiCad PCB + 3D Enclosure Bundle ($95)')" class="mt-8 block text-center py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian font-bold text-sm transition shadow-lg shadow-emerald-500/25">
-          Order Full Bundle
-        </a>
-      </div>
-
-      <!-- Tier 3 -->
-      <div class="glow-card rounded-2xl p-7 flex flex-col justify-between">
-        <div>
-          <span class="font-mono text-xs text-cyan-400">PCB ONLY</span>
-          <h3 class="text-xl font-bold text-white mt-1">2-Layer KiCad PCB</h3>
-          <div class="mt-4 flex items-baseline gap-1">
-            <span class="text-4xl font-extrabold text-white">$65</span>
-            <span class="text-sm text-slate-400">/ project</span>
-          </div>
-          <p class="text-sm text-slate-400 mt-3">Turn your breadboard prototype, Arduino/ESP32 project, or schematic into a clean manufacturable PCB.</p>
-          <ul class="mt-6 space-y-2.5 text-sm text-slate-300">
-            <li>&check; Clean KiCad schematic &amp; PCB layout</li>
-            <li>&check; Up to 40 components (SMD / THT)</li>
-            <li>&check; Gerbers, drill files, BOM &amp; 3D STEP</li>
-            <li>&check; JLCPCB / PCBWay DRC verification</li>
-            <li>&check; 48–72 hour delivery + 2 revisions</li>
-          </ul>
-        </div>
-        <a href="#contact" onclick="selectPackage('2-Layer KiCad PCB ($65)')" class="mt-8 block text-center py-3 rounded-xl bg-surface hover:bg-slate-800 border border-slate-700 text-white font-semibold text-sm transition">
-          Order PCB Design
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- Contact / Quote Form -->
-  <section id="contact" class="py-20 bg-panel/70 border-t border-slate-800/70">
-    <div class="max-w-3xl mx-auto px-5 sm:px-8">
-      <div class="glow-card rounded-2xl p-8 sm:p-10">
-        <div class="text-center mb-8">
-          <p class="font-mono text-xs uppercase tracking-widest text-emerald-400 mb-2">Fast Response &bull; Usually Under 2 Hours</p>
-          <h2 class="text-3xl font-extrabold text-white">Request a Free Quote</h2>
-          <p class="text-sm text-slate-400 mt-2">
-            Tell me about your PCB or enclosure. You can also email files directly to
-            <a href="mailto:akram03112005@gmail.com" class="text-emerald-400 hover:underline font-mono">akram03112005@gmail.com</a>.
+  <!-- Contact -->
+  <section id="contact" class="py-20">
+    <div class="max-w-2xl mx-auto px-5 sm:px-8">
+      <div class="bg-surface border border-line rounded-2xl p-7 sm:p-10">
+        <div class="mb-7">
+          <p class="font-mono text-xs uppercase tracking-wider text-signal font-medium mb-2">Fast Response</p>
+          <h2 class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">Request a Free Quote</h2>
+          <p class="text-sm text-muted mt-2">
+            Describe your board or enclosure below, or email your KiCad / STEP files directly to
+            <a href="mailto:akram03112005@gmail.com" class="font-mono text-ink underline underline-offset-2 hover:text-signal">akram03112005@gmail.com</a>.
           </p>
         </div>
 
-        <form name="quote-request" method="POST" data-netlify="true" class="space-y-5" id="quote-form">
+        <form name="quote-request" method="POST" data-netlify="true" class="space-y-4">
           <input type="hidden" name="form-name" value="quote-request" />
           <div class="grid sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-mono text-slate-300 mb-1.5">Your Name</label>
-              <input type="text" name="name" required placeholder="Alex Rivera" class="w-full px-4 py-3 rounded-xl bg-obsidian border border-slate-700 focus:border-emerald-400 focus:outline-none text-sm text-white" />
+              <label class="block text-xs font-mono text-muted mb-1.5">Name</label>
+              <input type="text" name="name" required placeholder="Alex Rivera" class="w-full px-3.5 py-2.5 rounded-lg bg-paper border border-line focus:border-ink focus:bg-white focus:outline-none text-sm text-ink" />
             </div>
             <div>
-              <label class="block text-xs font-mono text-slate-300 mb-1.5">Your Email</label>
-              <input type="email" name="email" required placeholder="alex@company.com" class="w-full px-4 py-3 rounded-xl bg-obsidian border border-slate-700 focus:border-emerald-400 focus:outline-none text-sm text-white" />
+              <label class="block text-xs font-mono text-muted mb-1.5">Email</label>
+              <input type="email" name="email" required placeholder="alex@company.com" class="w-full px-3.5 py-2.5 rounded-lg bg-paper border border-line focus:border-ink focus:bg-white focus:outline-none text-sm text-ink" />
             </div>
           </div>
 
           <div>
-            <label class="block text-xs font-mono text-slate-300 mb-1.5">Service Needed</label>
-            <select id="package-select" name="service" class="w-full px-4 py-3 rounded-xl bg-obsidian border border-slate-700 focus:border-emerald-400 focus:outline-none text-sm text-white">
+            <label class="block text-xs font-mono text-muted mb-1.5">Package</label>
+            <select id="package-select" name="service" class="w-full px-3.5 py-2.5 rounded-lg bg-paper border border-line focus:border-ink focus:bg-white focus:outline-none text-sm text-ink">
               <option value="Custom 3D PCB Box ($35)">Custom 3D PCB Box ($35)</option>
               <option value="KiCad PCB + 3D Enclosure Bundle ($95)" selected>KiCad PCB + 3D Enclosure Bundle ($95)</option>
               <option value="2-Layer KiCad PCB ($65)">2-Layer KiCad PCB ($65)</option>
-              <option value="Custom / Other Hardware Project">Custom / Other Hardware Project</option>
+              <option value="Custom Hardware Project">Custom Hardware Project</option>
             </select>
           </div>
 
           <div>
-            <label class="block text-xs font-mono text-slate-300 mb-1.5">Project Details (Board size, ports, deadline)</label>
-            <textarea name="details" rows="4" required placeholder="Example: I have a 60x40mm ESP32 KiCad board with USB-C on the left and 2 buttons on top. I need a snap-fit 3D printable enclosure..." class="w-full px-4 py-3 rounded-xl bg-obsidian border border-slate-700 focus:border-emerald-400 focus:outline-none text-sm text-white"></textarea>
+            <label class="block text-xs font-mono text-muted mb-1.5">Project Details</label>
+            <textarea name="details" rows="4" required placeholder="Share your board dimensions, ports/buttons that need cutouts, or what your breadboard currently uses..." class="w-full px-3.5 py-2.5 rounded-lg bg-paper border border-line focus:border-ink focus:bg-white focus:outline-none text-sm text-ink"></textarea>
           </div>
 
-          <div class="flex flex-col sm:flex-row gap-3 pt-1">
-            <button type="submit" class="flex-1 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian font-bold text-sm transition shadow-lg shadow-emerald-500/20">
-              Send Quote Request
+          <div class="flex flex-col sm:flex-row gap-3 pt-2">
+            <button type="submit" class="flex-1 py-3 rounded-lg bg-ink hover:bg-neutral-800 text-white font-medium text-sm transition">
+              Send Request
             </button>
-            <a href="mailto:akram03112005@gmail.com?subject=VoltShell%20Studio%20-%20PCB%20%2F%20Enclosure%20Quote" class="px-6 py-3.5 rounded-xl bg-surface hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold text-sm text-center transition">
+            <a href="mailto:akram03112005@gmail.com?subject=VoltShell%20Studio%20Quote%20Request" class="px-5 py-3 rounded-lg bg-paper hover:bg-neutral-200/70 border border-line text-ink font-medium text-sm text-center transition">
               Email Directly
             </a>
           </div>
@@ -425,25 +467,76 @@
   </section>
 
   <!-- Footer -->
-  <footer class="py-8 border-t border-slate-800/80 text-center text-xs text-slate-500 font-mono">
-    <div class="max-w-7xl mx-auto px-5 flex flex-col sm:flex-row items-center justify-between gap-2">
-      <span>&copy; 2026 VoltShell Studio &bull; KiCad PCB &amp; FreeCAD Enclosure Engineering</span>
-      <a href="mailto:akram03112005@gmail.com" class="hover:text-emerald-400 transition">akram03112005@gmail.com</a>
+  <footer class="py-8 border-t border-line text-xs font-mono text-muted">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span>&copy; 2026 VoltShell Studio &mdash; KiCad PCB &amp; FreeCAD Enclosure Engineering</span>
+      <a href="mailto:akram03112005@gmail.com" class="hover:text-ink transition">akram03112005@gmail.com</a>
     </div>
   </footer>
 
   <!-- 2D PCB Lightbox Modal -->
-  <div id="pcb-modal" class="fixed inset-0 z-50 hidden bg-obsidian/90 backdrop-blur-md items-center justify-center p-4" onclick="closePcbModal()">
-    <div class="max-w-4xl w-full bg-panel border border-slate-700 rounded-2xl p-4" onclick="event.stopPropagation()">
+  <div id="pcb-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm items-center justify-center p-4" onclick="closePcbModal()">
+    <div class="max-w-4xl w-full bg-surface border border-line rounded-2xl p-4 shadow-2xl" onclick="event.stopPropagation()">
       <div class="flex items-center justify-between mb-3">
-        <span class="font-mono text-sm text-emerald-400">esp32_sensor_node.kicad_pcb &mdash; 2D Layout</span>
-        <button onclick="closePcbModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2">&times;</button>
+        <span class="font-mono text-xs text-ink font-medium">esp32_sensor_node.kicad_pcb &mdash; 2D Layout</span>
+        <button onclick="closePcbModal()" class="text-muted hover:text-ink text-xl leading-none px-2">&times;</button>
       </div>
-      <img src="assets/kicad-pcb-2d.png" alt="ESP32-C3 Sensor Node 2D PCB" class="w-full rounded-xl bg-white p-3" />
+      <img src="assets/kicad-pcb-2d.png" alt="ESP32-C3 Sensor Node 2D PCB" class="w-full rounded-xl border border-line bg-white p-3" />
     </div>
   </div>
 
-  <!-- Three.js Interactive 3D CAD & PCB Loaders -->
+  <!-- Before / After Slider Script -->
+  <script>
+    (function () {
+      const slider = document.getElementById('ba-slider');
+      const beforeWrap = document.getElementById('ba-before-wrap');
+      const beforeImg = document.getElementById('ba-before-img');
+      const handle = document.getElementById('ba-handle');
+      let pct = 50;
+      let dragging = false;
+
+      function syncWidth() {
+        beforeImg.style.width = slider.clientWidth + 'px';
+      }
+      function update(clientX) {
+        const rect = slider.getBoundingClientRect();
+        pct = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+        beforeWrap.style.width = pct + '%';
+        handle.style.left = pct + '%';
+      }
+
+      window.addEventListener('resize', syncWidth);
+      syncWidth();
+
+      slider.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        slider.setPointerCapture(e.pointerId);
+        update(e.clientX);
+      });
+      slider.addEventListener('pointermove', (e) => {
+        if (dragging) update(e.clientX);
+      });
+      slider.addEventListener('pointerup', () => { dragging = false; });
+      slider.addEventListener('pointercancel', () => { dragging = false; });
+    })();
+
+    function openPcbModal() {
+      const m = document.getElementById('pcb-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closePcbModal() {
+      const m = document.getElementById('pcb-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    function selectPackage(pkg) {
+      const sel = document.getElementById('package-select');
+      if (sel) sel.value = pkg;
+    }
+  </script>
+
+  <!-- Three.js Light-Studio 3D Viewers -->
   <script type="importmap">
     {
       "imports": {
@@ -458,42 +551,38 @@
     import { STLLoader } from 'three/addons/loaders/STLLoader.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-    function createScene(containerId, camPos = [78, 62, 78]) {
+    function createStudioScene(containerId, camPos = [78, 62, 82]) {
       const container = document.getElementById(containerId);
       const scene = new THREE.Scene();
 
-      const camera = new THREE.PerspectiveCamera(36, container.clientWidth / container.clientHeight, 0.5, 1000);
+      const camera = new THREE.PerspectiveCamera(35, container.clientWidth / container.clientHeight, 0.5, 1000);
       camera.position.set(...camPos);
 
       const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.setSize(container.clientWidth, container.clientHeight);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.15;
+      renderer.toneMappingExposure = 1.05;
       container.appendChild(renderer.domElement);
 
       const controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.06;
       controls.autoRotate = true;
-      controls.autoRotateSpeed = 1.4;
+      controls.autoRotateSpeed = 1.1;
 
-      // Studio lighting
-      scene.add(new THREE.AmbientLight(0xdbeafe, 0.75));
-      const key = new THREE.DirectionalLight(0xffffff, 1.8);
-      key.position.set(60, 110, 70);
+      // Clean daylight product-photography lighting
+      scene.add(new THREE.HemisphereLight(0xffffff, 0xd4d4d8, 1.35));
+      const key = new THREE.DirectionalLight(0xffffff, 1.5);
+      key.position.set(70, 120, 80);
       scene.add(key);
 
-      const rim = new THREE.DirectionalLight(0x10b981, 1.1);
-      rim.position.set(-70, 50, -60);
-      scene.add(rim);
-
-      const fill = new THREE.DirectionalLight(0x06b6d4, 0.7);
-      fill.position.set(50, -30, -70);
+      const fill = new THREE.DirectionalLight(0xf4f4f5, 0.7);
+      fill.position.set(-70, 60, -50);
       scene.add(fill);
 
-      const grid = new THREE.GridHelper(130, 18, 0x1e293b, 0x111827);
-      grid.position.y = -12;
+      const grid = new THREE.GridHelper(130, 16, 0xd4d4d8, 0xe4e4e7);
+      grid.position.y = -11;
       scene.add(grid);
 
       window.addEventListener('resize', () => {
@@ -516,12 +605,11 @@
     const stlLoader = new STLLoader();
     const gltfLoader = new GLTFLoader();
 
-    const baseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.18 });
-    const lidMat  = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.38, metalness: 0.22 });
-    const accentMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.42, metalness: 0.2 });
+    const charcoalMat = new THREE.MeshStandardMaterial({ color: 0x3f3f46, roughness: 0.55, metalness: 0.08 });
+    const offWhiteMat = new THREE.MeshStandardMaterial({ color: 0xe5e5e0, roughness: 0.5, metalness: 0.05 });
 
-    // --- Hero Interactive Assembly (Base + KiCad GLB PCB + Lid) ---
-    const hero = createScene('hero-viewer', [82, 65, 86]);
+    // --- Hero Assembly Viewer ---
+    const hero = createStudioScene('hero-viewer', [82, 65, 86]);
     const heroGroup = new THREE.Group();
     hero.scene.add(heroGroup);
 
@@ -530,7 +618,7 @@
 
     stlLoader.load('models/esp32_enclosure_base.stl', (geo) => {
       geo.rotateX(-Math.PI / 2);
-      heroBase = new THREE.Mesh(geo, baseMat);
+      heroBase = new THREE.Mesh(geo, charcoalMat);
       heroBase.position.y = -8;
       heroGroup.add(heroBase);
     });
@@ -538,14 +626,13 @@
     stlLoader.load('models/esp32_enclosure_lid.stl', (geo) => {
       geo.rotateX(-Math.PI / 2);
       geo.center();
-      heroLid = new THREE.Mesh(geo, lidMat);
+      heroLid = new THREE.Mesh(geo, offWhiteMat);
       heroLid.position.y = 26;
       heroGroup.add(heroLid);
     });
 
     gltfLoader.load('models/esp32_sensor_node.glb', (gltf) => {
       heroPcb = gltf.scene;
-      // KiCad GLB is in meters; scale to mm to match FreeCAD STL
       const box = new THREE.Box3().setFromObject(heroPcb);
       const size = box.getSize(new THREE.Vector3());
       const scale = size.x < 1 ? 1000 : 1;
@@ -575,65 +662,30 @@
     const setBtn = (activeId) => {
       ['btn-assembled', 'btn-closed', 'btn-pcb-only'].forEach(id => {
         const el = document.getElementById(id);
-        if (id === activeId) {
-          el.className = 'px-2.5 py-1 rounded bg-emerald-500 text-obsidian font-semibold transition';
-        } else {
-          el.className = 'px-2.5 py-1 rounded text-slate-300 hover:text-white transition';
-        }
+        el.className = id === activeId
+          ? 'px-2.5 py-1 rounded bg-ink text-white font-medium transition'
+          : 'px-2.5 py-1 rounded text-muted hover:text-ink transition';
       });
     };
     document.getElementById('btn-assembled').onclick = () => { targetState = 'exploded'; setBtn('btn-assembled'); };
     document.getElementById('btn-closed').onclick = () => { targetState = 'closed'; setBtn('btn-closed'); };
     document.getElementById('btn-pcb-only').onclick = () => { targetState = 'pcb'; setBtn('btn-pcb-only'); };
 
-    // --- Project 1 Card Viewer ---
-    const p1 = createScene('viewer-p1', [74, 58, 76]);
-    stlLoader.load('models/esp32_enclosure_base.stl', (geo) => {
-      geo.rotateX(-Math.PI / 2);
-      const m = new THREE.Mesh(geo, baseMat);
-      m.position.y = -6;
-      p1.scene.add(m);
-    });
-    stlLoader.load('models/esp32_enclosure_lid.stl', (geo) => {
-      geo.rotateX(-Math.PI / 2);
-      geo.center();
-      const m = new THREE.Mesh(geo, accentMat);
-      m.position.y = 20;
-      p1.scene.add(m);
-    });
-
-    // --- Project 2 Card Viewer (Buck Converter Wall-Mount Box) ---
-    const p2 = createScene('viewer-p2', [68, 52, 70]);
+    // --- Project 2 Viewer (Wall-Mount Buck Converter Box) ---
+    const p2 = createStudioScene('viewer-p2', [66, 52, 68]);
     stlLoader.load('models/buck_base.stl', (geo) => {
       geo.rotateX(-Math.PI / 2);
-      const m = new THREE.Mesh(geo, baseMat);
+      const m = new THREE.Mesh(geo, charcoalMat);
       m.position.y = -7;
       p2.scene.add(m);
     });
     stlLoader.load('models/buck_lid.stl', (geo) => {
       geo.rotateX(-Math.PI / 2);
       geo.center();
-      const m = new THREE.Mesh(geo, lidMat);
-      m.position.y = 19;
+      const m = new THREE.Mesh(geo, offWhiteMat);
+      m.position.y = 18;
       p2.scene.add(m);
     });
-  </script>
-
-  <script>
-    function openPcbModal() {
-      const m = document.getElementById('pcb-modal');
-      m.classList.remove('hidden');
-      m.classList.add('flex');
-    }
-    function closePcbModal() {
-      const m = document.getElementById('pcb-modal');
-      m.classList.add('hidden');
-      m.classList.remove('flex');
-    }
-    function selectPackage(pkg) {
-      const sel = document.getElementById('package-select');
-      if (sel) sel.value = pkg;
-    }
   </script>
 </body>
 </html>
