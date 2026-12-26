@@ -112,24 +112,24 @@
   <!-- Hero + Interactive Before/After Slider -->
   <section id="transformation" class="pt-12 pb-20 sm:pt-16 sm:pb-24 border-b border-line">
     <div class="max-w-6xl mx-auto px-5 sm:px-8">
-      <div class="max-w-3xl mb-10">
+      <div class="max-w-4xl mx-auto text-center mb-10">
         <p class="font-mono text-xs uppercase tracking-wider text-signal font-medium mb-3">
           KiCad PCB Layout &bull; FreeCAD 3D Enclosures &bull; 24–72h Turnaround
         </p>
-        <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-ink leading-[1.1]">
-          Turn messy prototypes into a clean PCB and a precision 3D-printed enclosure.
+        <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-ink leading-[1.14] min-h-[2.4em] flex items-center justify-center">
+          <span><span id="typewriter-headline">Turn messy prototypes into clean PCBs and custom cases.</span><span class="inline-block w-[3px] h-[0.9em] bg-signal ml-1 align-middle animate-pulse" aria-hidden="true"></span></span>
         </h1>
-        <p class="text-base sm:text-lg text-muted mt-4 leading-relaxed max-w-2xl">
+        <p class="text-base sm:text-lg text-muted mt-4 leading-relaxed max-w-2xl mx-auto">
           No loose jumper wires, no electrical tape, and no off-the-shelf boxes that never line up. Send your breadboard, schematic, or existing KiCad board—get manufacturable Gerbers and a print-ready enclosure that fits on the first print.
         </p>
-        <div class="flex flex-wrap items-center gap-3 mt-7">
+        <div class="flex flex-wrap items-center justify-center gap-3 mt-7">
           <a href="#contact" class="px-5 py-3 rounded-lg bg-ink hover:bg-neutral-800 text-white font-medium text-sm transition">
             Start a Project
           </a>
           <a href="#work" class="px-5 py-3 rounded-lg bg-surface hover:bg-neutral-100 border border-line text-ink font-medium text-sm transition">
             Inspect Live 3D Models
           </a>
-          <span class="font-mono text-xs text-muted sm:ml-3">Starting at $35 &bull; Flat pricing</span>
+          <span class="font-mono text-xs text-muted sm:ml-2">Starting at $35 &bull; Flat pricing</span>
         </div>
       </div>
 
@@ -485,8 +485,48 @@
     </div>
   </div>
 
-  <!-- Before / After Slider Script -->
+  <!-- Typewriter Headline + Before / After Slider Script -->
   <script>
+    (function () {
+      const el = document.getElementById('typewriter-headline');
+      const phrases = [
+        'Turn messy prototypes into clean PCBs and custom cases.',
+        'Build a 3D-printed case for your existing KiCad PCB.',
+        'From tangled breadboards to JLCPCB-ready hardware.',
+        'Precision-fit enclosures engineered for your electronics.'
+      ];
+      let idx = 0;
+      let charIdx = phrases[0].length;
+      let deleting = true;
+
+      function tick() {
+        const current = phrases[idx];
+        if (deleting) {
+          charIdx--;
+          el.textContent = current.slice(0, charIdx);
+          if (charIdx <= 0) {
+            deleting = false;
+            idx = (idx + 1) % phrases.length;
+            setTimeout(tick, 280);
+          } else {
+            setTimeout(tick, 24);
+          }
+        } else {
+          const next = phrases[idx];
+          charIdx++;
+          el.textContent = next.slice(0, charIdx);
+          if (charIdx >= next.length) {
+            deleting = true;
+            setTimeout(tick, 5000);
+          } else {
+            setTimeout(tick, 38);
+          }
+        }
+      }
+
+      setTimeout(tick, 5000);
+    })();
+
     (function () {
       const slider = document.getElementById('ba-slider');
       const beforeWrap = document.getElementById('ba-before-wrap');
