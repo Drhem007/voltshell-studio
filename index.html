@@ -116,11 +116,11 @@
         <p class="font-mono text-xs uppercase tracking-wider text-signal font-medium mb-3">
           KiCad PCB Layout &bull; FreeCAD 3D Enclosures &bull; 24–72h Turnaround
         </p>
-        <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-ink leading-[1.14] min-h-[2.4em] flex items-center justify-center">
-          <span><span id="typewriter-headline">Turn messy prototypes into clean PCBs and custom cases.</span><span class="inline-block w-[3px] h-[0.9em] bg-signal ml-1 align-middle animate-pulse" aria-hidden="true"></span></span>
+        <h1 class="text-3xl sm:text-5xl font-bold tracking-tight text-ink leading-[1.14] min-h-[2.3em] flex items-center justify-center">
+          <span><span id="typewriter-headline">Messy prototype to clean PCB &amp; case.</span><span class="inline-block w-[3px] h-[0.9em] bg-signal ml-1 align-middle animate-pulse" aria-hidden="true"></span></span>
         </h1>
-        <p class="text-base sm:text-lg text-muted mt-4 leading-relaxed max-w-2xl mx-auto">
-          No loose jumper wires, no electrical tape, and no off-the-shelf boxes that never line up. Send your breadboard, schematic, or existing KiCad board—get manufacturable Gerbers and a print-ready enclosure that fits on the first print.
+        <p class="text-base sm:text-lg text-muted mt-3 leading-relaxed max-w-xl mx-auto">
+          Send your breadboard or KiCad board—get JLCPCB-ready Gerbers and a precision 3D-printed enclosure in 24–72h.
         </p>
         <div class="flex flex-wrap items-center justify-center gap-3 mt-7">
           <a href="#contact" class="px-5 py-3 rounded-lg bg-ink hover:bg-neutral-800 text-white font-medium text-sm transition">
@@ -242,7 +242,7 @@
               </div>
               <h3 class="text-xl font-bold text-ink">ESP32-C3 Sensor Node PCB &amp; Snap-Fit Case</h3>
               <p class="text-sm text-muted leading-relaxed">
-                Complete conversion of a loose ESP32 + power + sensor breadboard into a compact 2-layer KiCad PCB with USB-C, AMS1117-3.3 regulation, tactile Reset/Boot switches, and I2C/UART headers—housed in a matching 2-part FreeCAD enclosure with M2.5 standoffs, flush USB-C cutout, LED light-pipe hole, and top cooling slots.
+                2-layer ESP32-C3 PCB with USB-C, 3.3V regulation, and I2C/UART headers—paired with a snap-fit FreeCAD enclosure, M2.5 standoffs, flush USB-C cutout, and cooling vents.
               </p>
               <dl class="grid grid-cols-2 gap-3 pt-2 text-xs font-mono border-t border-line">
                 <div>
@@ -292,7 +292,7 @@
               <div class="font-mono text-[11px] text-muted">FREECAD 1.1 &bull; 43 &times; 21 mm DC-DC MODULE</div>
               <h3 class="text-lg font-bold text-ink">Wall-Mount Buck Converter Housing</h3>
               <p class="text-sm text-muted leading-relaxed">
-                Custom 3D-printable enclosure engineered around an existing LM2596 power module. Features M4 side mounting flanges, dual wire entry cutouts, top heatsink ventilation slots, and a direct screwdriver hole over the voltage trim pot.
+                Custom 3D-printable enclosure for an LM2596 module with M4 mounting flanges, wire cutouts, vents, and a trim-pot access hole.
               </p>
             </div>
             <div class="pt-4 border-t border-line flex items-center justify-between text-xs font-mono">
@@ -314,7 +314,7 @@
               <div class="font-mono text-[11px] text-muted">KICAD 9 &bull; MANUFACTURABLE GERBERS</div>
               <h3 class="text-lg font-bold text-ink">DRC-Verified PCB Layouts</h3>
               <p class="text-sm text-muted leading-relaxed">
-                Clean routing, proper component spacing, crisp silkscreen labeling, and exact mechanical alignment with your enclosure. Delivered with complete Gerbers, drill files, BOM, and 3D STEP ready for JLCPCB or PCBWay.
+                Clean routing, crisp silkscreen, and exact mechanical fit—delivered with Gerbers, drill files, BOM, and 3D STEP ready for JLCPCB.
               </p>
             </div>
             <div class="pt-4 border-t border-line flex items-center justify-between text-xs font-mono">
@@ -490,10 +490,10 @@
     (function () {
       const el = document.getElementById('typewriter-headline');
       const phrases = [
-        'Turn messy prototypes into clean PCBs and custom cases.',
-        'Build a 3D-printed case for your existing KiCad PCB.',
-        'From tangled breadboards to JLCPCB-ready hardware.',
-        'Precision-fit enclosures engineered for your electronics.'
+        'Messy prototype to clean PCB & case.',
+        'Build a 3D case for your existing PCB.',
+        'Tangled wires to production hardware.',
+        'Custom KiCad PCBs & snap-fit enclosures.'
       ];
       let idx = 0;
       let charIdx = phrases[0].length;
@@ -502,14 +502,14 @@
       function tick() {
         const current = phrases[idx];
         if (deleting) {
-          charIdx--;
+          charIdx = Math.max(0, charIdx - 2);
           el.textContent = current.slice(0, charIdx);
           if (charIdx <= 0) {
             deleting = false;
             idx = (idx + 1) % phrases.length;
-            setTimeout(tick, 280);
+            setTimeout(tick, 180);
           } else {
-            setTimeout(tick, 24);
+            setTimeout(tick, 12);
           }
         } else {
           const next = phrases[idx];
@@ -519,7 +519,7 @@
             deleting = true;
             setTimeout(tick, 5000);
           } else {
-            setTimeout(tick, 38);
+            setTimeout(tick, 28);
           }
         }
       }
